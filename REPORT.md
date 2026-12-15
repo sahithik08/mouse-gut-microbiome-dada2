@@ -1,183 +1,149 @@
-# **Impact of Rarefaction Depth and Random Seed on Gut Microbiome Diversity Analysis**
+# Impact of Rarefaction Depth and Random Seed on Gut Microbiome Diversity Analysis
 
 ## 1. Introduction
 
 Microbiome analysis helps us understand the composition and diversity of microbial communities present in different samples. The results of microbiome analysis can be influenced by sequencing depth and data-processing parameters.
 
-Rarefaction is commonly used to standardize sequencing depth across samples. It randomly subsamples reads from each sample to a specified depth, allowing diversity comparisons while reducing differences caused by sequencing effort. However, choosing a higher rarefaction depth can result in the exclusion of samples that do not have sufficient sequencing reads.
+Rarefaction is commonly used to standardize sequencing depth across samples. It randomly subsamples reads from each sample to a specified depth. However, the selected rarefaction depth and random seed can influence the resulting diversity estimates and microbial community profiles.
 
-In this study, four microbiome pipeline configurations were compared to understand the effect of different rarefaction settings on alpha diversity, beta diversity, and genus-level composition.
+This project investigates the effect of rarefaction depth and random seed on the analysis of a mouse gut microbiome dataset. The analysis compares samples collected during Early (days 0–9) and Late (days 141–150) time points.
 
 ## 2. Objectives
 
-The main objectives of this analysis were:
-
-1. To compare microbiome diversity results obtained using different rarefaction settings.
-2. To examine the effect of rarefaction depth on sample retention.
-3. To compare alpha diversity using Observed richness and Shannon diversity.
-4. To compare beta diversity using Bray–Curtis dissimilarity and Principal Coordinates Analysis (PCoA).
-5. To examine the consistency of genus-level microbial composition across the different runs.
-6. To evaluate the effect of changing the random seed on reproducibility.
+- To analyse the gut microbiome using a DADA2-based workflow.
+- To compare the effects of different rarefaction depths.
+- To examine the influence of different random seeds on the results.
+- To compare alpha diversity, beta diversity and genus-level composition across configurations.
+- To evaluate whether Shannon diversity differs between Early and Late samples.
 
 ## 3. Methodology
 
-The microbiome analysis was performed using a Snakemake-based workflow. The workflow included read filtering, denoising, chimera removal, taxonomic classification, and diversity analysis.
+The analysis was performed using a Snakemake workflow integrating DADA2 and R-based microbiome analysis.
+
+The main workflow steps included:
+
+1. Quality assessment of raw sequencing reads.
+2. Filtering and trimming of sequencing reads.
+3. Denoising and chimera removal using DADA2.
+4. Taxonomic classification using the SILVA reference database.
+5. Alpha and beta diversity analysis.
+6. Genus-level relative abundance visualisation.
 
 Four configurations were compared:
 
-| Run                        | Rarefaction depth | Random seed |
-| -------------------------- | ----------------: | ----------: |
-| Original                   |              1500 |           1 |
-| Run 1: Seed experiment     |              1500 |          42 |
-| Run 2: Depth experiment    |              3000 |           1 |
-| Run 3: Combined experiment |              3000 |          42 |
+| Configuration | Rarefaction depth | Random seed |
+|---|---:|---:|
+| Original | 1500 | 1 |
+| Seed variation | 1500 | 42 |
+| Depth variation | 3000 | 1 |
+| Combined variation | 3000 | 42 |
 
-The original configuration was used as the baseline. The denoising script also used a separate fixed seed of 100 during error learning; this was not changed between configurations.
+The random seed was set before rarefaction using `set.seed()` to support reproducibility.
 
-### 3.1 Read processing
+Alpha diversity was assessed using Observed richness and the Shannon index. Beta diversity was examined using Bray-Curtis dissimilarity and Principal Coordinates Analysis (PCoA). Genus-level relative abundance plots were also generated.
 
-The sequencing reads were processed through quality filtering and denoising. DADA2 was used to infer amplicon sequence variants (ASVs), followed by paired-read merging and chimera removal.
-
-The read-tracking results were used to examine the number of reads retained at different processing stages.
-
-### 3.2 Alpha diversity
-
-Alpha diversity was evaluated using two measures:
-
-- **Observed richness:** Represents the number of observed ASVs in a sample.
-- **Shannon diversity:** Measures both the number of ASVs and how evenly reads are distributed among them.
-
-Mean values were calculated using the same 17 samples across all four configurations to make the comparison consistent.
-
-The workflow also performs a Wilcoxon rank-sum test to compare Shannon diversity between the Early and Late groups.
-
-### 3.3 Beta diversity
-
-Beta diversity was evaluated using Bray–Curtis dissimilarity. Principal Coordinates Analysis (PCoA) was used to visualize differences in microbial community composition between samples.
-
-The percentages of variation explained by the first two axes were recorded.
-
-### 3.4 Genus-level composition
-
-Genus-level relative abundance barplots were generated to compare the taxonomic composition of samples across the different configurations. The ten most abundant genera were displayed, while the remaining genera were grouped as "Other".
+A Wilcoxon rank-sum test was included in the diversity analysis to compare Shannon diversity between the Early and Late groups.
 
 ## 4. Results
 
-### 4.1 Sample retention
+### 4.1 Effect of rarefaction depth on sample retention
 
-The number of samples retained differed depending on the rarefaction depth.
+At a rarefaction depth of 1500, all 19 samples were retained.
 
-| Run                                 | Number of samples retained |
-| ----------------------------------- | -------------------------: |
-| Original (1500, seed 1)             |                         19 |
-| Seed experiment (1500, seed 42)     |                         19 |
-| Depth experiment (3000, seed 1)     |                         17 |
-| Combined experiment (3000, seed 42) |                         17 |
+At a depth of 3000, 17 samples were retained. Two samples, F3D142_S208 and F3D143_S209, were excluded because they had only 2521 and 2518 non-chimeric reads, respectively.
 
-The depth-3000 configurations retained 17 samples, whereas the depth-1500 configurations retained all 19 samples.
+This shows that increasing the rarefaction depth reduced the number of samples available for downstream analysis.
 
-Two samples, F3D142_S208 and F3D143_S209, had only 2521 and 2518 non-chimeric reads, respectively. Since these values were below the selected rarefaction depth of 3000, the samples were excluded.
+### 4.2 Alpha diversity comparison
 
-This demonstrates that increasing rarefaction depth can reduce the number of samples available for downstream diversity analysis.
+Mean Observed richness and Shannon diversity were compared across the four configurations using the same 17 samples for a consistent comparison.
 
-### 4.2 Alpha diversity analysis
+| Configuration | Mean Observed richness | Mean Shannon diversity |
+|---|---:|---:|
+| Original (1500, seed 1) | 81.12 | 3.453 |
+| Depth 1500, seed 42 | 82.12 | 3.447 |
+| Depth 3000, seed 1 | 86.59 | 3.476 |
+| Depth 3000, seed 42 | 87.06 | 3.481 |
 
-Alpha diversity was compared using mean Observed richness and mean Shannon diversity across the same 17 samples.
+The results show small differences in alpha diversity estimates across configurations. The 3000-read configurations produced slightly higher mean Observed richness and Shannon diversity than the 1500-read configurations.
 
-| Run                                 | Mean Observed richness | Mean Shannon diversity |
-| ----------------------------------- | ---------------------: | ---------------------: |
-| Original (1500, seed 1)             |                  81.12 |                  3.453 |
-| Seed experiment (1500, seed 42)     |                  82.12 |                  3.447 |
-| Depth experiment (3000, seed 1)     |                  86.59 |                  3.476 |
-| Combined experiment (3000, seed 42) |                  87.06 |                  3.481 |
+Changing the random seed at the same rarefaction depth also produced small differences in the estimates.
 
-The combined configuration showed the highest mean observed richness (87.06), followed closely by the depth-3000, seed-1 configuration (86.59).
+### 4.3 Beta diversity comparison
 
-Shannon diversity values were relatively similar across all four configurations. The highest mean Shannon diversity was observed in the combined configuration (3.481), while the lowest was observed in the seed-42, depth-1500 configuration (3.447).
+Bray-Curtis dissimilarity was used to examine differences in microbial community composition. PCoA was used to visualise the resulting distance matrices.
 
-Changing the random seed at the same rarefaction depth produced relatively small differences in the mean diversity values. Increasing the rarefaction depth produced slightly higher mean richness and Shannon diversity among the common samples.
+The percentage of variation explained by the first two axes was:
 
-Overall, the alpha-diversity estimates were relatively stable across the tested configurations, although small differences were observed.
+| Configuration | Axis 1 | Axis 2 | Total |
+|---|---:|---:|---:|
+| Original (1500, seed 1) | 46.3% | 15.4% | 61.7% |
+| Depth 1500, seed 42 | 45.5% | 16.0% | 61.5% |
+| Depth 3000, seed 1 | 46.2% | 17.6% | 63.8% |
+| Depth 3000, seed 42 | 46.9% | 17.1% | 64.0% |
 
-### 4.3 Beta diversity analysis
+The first two PCoA axes explained approximately 61.5% to 64.0% of the variation across the configurations.
 
-Bray–Curtis dissimilarity was used to compare microbial community composition between samples. The results were visualized using PCoA.
-
-| Run                 | PCoA Axis 1 | PCoA Axis 2 | Total variation explained |
-| ------------------- | ----------: | ----------: | ------------------------: |
-| Original            |       46.3% |       15.4% |                     61.7% |
-| Seed experiment     |       45.5% |       16.0% |                     61.5% |
-| Depth experiment    |       46.2% |       17.6% |                     63.8% |
-| Combined experiment |       46.9% |       17.1% |                     64.0% |
-
-The first two PCoA axes explained between 61.5% and 64.0% of the total variation across the four configurations.
-
-The combined configuration showed the highest explained variation (64.0%), while the seed experiment showed the lowest (61.5%).
-
-These results indicate that the proportion of variation represented by the first two PCoA axes remained relatively consistent across the different settings. However, the percentages alone do not establish whether the sample clustering patterns were similar.
+These differences indicate that the parameter settings influenced the resulting PCoA representation. However, the explained variance percentages alone do not establish whether Early and Late samples form distinct clusters.
 
 ### 4.4 Genus-level composition
 
-The genus-level relative abundance plots were compared to examine the consistency of taxonomic composition.
+Genus-level relative abundance plots were generated for all four configurations.
 
-Most of the genus labels were shared across the configurations.
+Most of the displayed genus labels were similar across the configurations. These included Alistipes, Roseburia, Oscillibacter, Lactobacillus, Bacteroides, Ligilactobacillus and Lachnospiraceae NK4A136 group.
 
-Commonly observed groups included:
+Some differences were observed in the displayed labels. For example, HT002 appeared in the depth 3000, seed 1 configuration, while Turicibacter appeared in the other configurations.
 
-- Alistipes
-- Roseburia
-- Oscillibacter
-- Lactobacillus
-- Bacteroides
-- Ligilactobacillus
-- Lachnoclostridium
-- Lachnospiraceae NK4A136 group
-- Unassigned
-- Other
+These differences suggest that rarefaction settings can influence which taxa are retained or displayed in the resulting profiles. However, the genus labels alone do not establish changes in relative abundance.
 
-Turicibacter was listed in the original, seed-42, and combined configurations, but was not listed in the depth-3000, seed-1 configuration. HT002 appeared in the depth-3000, seed-1 configuration but was not listed in the other configurations.
+### 4.5 Statistical comparison of Shannon diversity
 
-These differences may be related to changes in the retained samples or relative abundance patterns. However, the extracted plot labels alone do not establish whether the abundance of a particular genus increased or decreased.
+A Wilcoxon rank-sum test was used to compare Shannon diversity between the Early and Late groups.
+
+The available diversity log reported:
+
+- W statistic = 65
+- p-value = 0.1128
+- Significance threshold = 0.05
+
+Since the p-value was greater than 0.05, the result was not statistically significant.
+
+Therefore, the test did not provide sufficient evidence of a difference in Shannon diversity between the Early and Late groups.
+
+This result should be interpreted in the context of the configuration that generated the inspected log. The available log excerpt did not establish which of the four configurations produced this particular test result, so the p-value should not be assumed to apply to all four configurations.
+
+### 4.6 Additional observations during analysis
+
+During rarefaction, 13 OTUs were removed because they were no longer present in any sample after random subsampling.
+
+The pipeline also displayed a warning related to `aes_string()` being deprecated in ggplot2. This warning was associated with the phyloseq package and did not indicate a failure in the analysis.
 
 ## 5. Discussion
 
-The comparison of the four microbiome pipeline configurations showed that rarefaction settings influenced sample retention and produced small differences in diversity estimates.
+The analysis demonstrates that rarefaction depth and random seed can influence microbiome analysis results.
 
-The depth-1500 configurations retained all 19 samples, whereas the depth-3000 configurations retained only 17. This was expected because two samples did not have enough non-chimeric reads to meet the selected rarefaction depth.
+Increasing the rarefaction depth from 1500 to 3000 reads resulted in the exclusion of two samples with insufficient sequencing depth. The mean Observed richness and Shannon diversity were slightly higher in the 3000-read configurations when comparing the same 17 samples.
 
-Despite the difference in sample retention, the mean Shannon diversity values were relatively similar across all four configurations. This suggests that the overall diversity estimates were not substantially different under the tested settings.
+Changing the random seed also produced small variations in the diversity estimates. This highlights the influence of random subsampling on microbiome results.
 
-The depth-3000 configurations showed slightly higher observed richness and Shannon diversity. However, these differences should be interpreted cautiously because rarefaction involves random subsampling, and the higher depth also resulted in the exclusion of two samples.
+The PCoA results showed slight differences in the variation explained by the first two axes. However, these values alone cannot confirm differences in community clustering between age groups.
 
-The seed experiments produced relatively small differences in the mean alpha-diversity values. This suggests that the overall summaries were fairly stable under the two tested random seeds.
+The Wilcoxon test reported a p-value of 0.1128, which did not indicate a statistically significant difference in Shannon diversity between Early and Late samples for the run represented by the inspected log.
 
-The beta-diversity results were also broadly similar in terms of the percentage of variation explained by the first two PCoA axes. The genus-level plots showed considerable overlap in the listed taxonomic groups, with a few differences between configurations.
+Overall, the results suggest that rarefaction settings can influence sample retention and diversity estimates. Therefore, selecting appropriate parameters and recording them clearly are important for reproducible microbiome analysis.
 
-Overall, the results demonstrate that rarefaction depth and random seed can influence microbiome analysis outputs. Parameter selection should therefore consider both the number of samples retained and the consistency of downstream diversity results.
+## 6. Limitations
 
-## 6. Conclusion
+- Only two rarefaction depths and two random seeds were examined.
+- Increasing the rarefaction depth resulted in the exclusion of two samples.
+- The Wilcoxon result reported in the available log could not yet be confidently assigned to one specific configuration.
+- PCoA explained variance was compared, but the separation of Early and Late groups was not statistically evaluated.
+- Genus-level plots were compared visually; individual changes in relative abundance were not statistically tested.
 
-This study compared four microbiome analysis configurations using different rarefaction depths and random seeds.
+## 7. Conclusion
 
-The depth-3000 configurations showed slightly higher mean alpha-diversity values but retained two fewer samples than the depth-1500 configurations. Shannon diversity values and PCoA explained-variation percentages were relatively similar across all four runs.
+This project examined how rarefaction depth and random seed influence the analysis of mouse gut microbiome data.
 
-The genus-level plots also showed broadly similar taxonomic labels, although some differences were observed.
+The results showed that increasing rarefaction depth affected sample retention and produced small changes in alpha diversity estimates. Different random seeds also resulted in minor variations in the diversity measurements.
 
-The findings suggest that rarefaction settings can affect sample retention and diversity estimates. Selecting an appropriate rarefaction depth is therefore important for maintaining a balance between sequencing-depth standardization and the number of samples available for analysis.
-
-## 7. Limitations
-
-1. The mean alpha-diversity comparisons were descriptive and were calculated using the 17 samples common to all four configurations.
-2. Although the workflow performs a Wilcoxon rank-sum test for Shannon diversity between Early and Late groups, its test statistic and p-value need to be considered separately when interpreting age-group differences.
-3. The PCoA comparison was based on the percentage of variation explained by the first two axes. Actual sample clustering was not quantitatively assessed.
-4. Genus-level comparisons were based on the taxonomic labels visible in the plots. Exact relative abundance values were not compared numerically.
-5. The analysis involved only two rarefaction depths and two random seeds, so the conclusions are limited to the tested settings.
-
-## 8. Overall Summary
-
-The four pipeline configurations produced broadly comparable microbiome diversity patterns. The main difference was the reduction in sample retention at a rarefaction depth of 3000.
-
-Although some variation was observed in alpha-diversity values, PCoA explained-variation percentages, and genus labels, the overall results were relatively consistent.
-
-The comparison highlights the importance of selecting suitable rarefaction parameters when performing microbiome diversity analysis, while also considering sample retention and reproducibility.
-
+The findings highlight the importance of documenting rarefaction parameters and maintaining reproducibility in microbiome analysis. The use of a consistent workflow and comparison of multiple parameter settings provides a better understanding of how data-processing choices can influence the final results.
