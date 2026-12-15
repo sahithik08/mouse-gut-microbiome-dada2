@@ -1,0 +1,44 @@
+# macOS
+.DS_Store
+
+# Snakemake
+.snakemake/
+
+# Sequencing data
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+
+# Large intermediate analysis files
+*.rds
+*.RData
+*.zip
+
+# Generated pipeline outputs
+results/
+results_*/
+
+# Cluster logs
+logs/
+slurm-*.out
+slurm-*.err
+
+# Temporary files
+*.tmp
+*.bak
+
+# Local configuration containing machine-specific paths
+config.local.yaml
+
+# Machine-specific configuration
+/config.yaml
+/config.local.yaml
+
+# Backup files
+Snakefile.backup
+
+# Root-level duplicate outputs
+/dag.pdf
+/rulegraph.pdf
+/alpha_original.tsv

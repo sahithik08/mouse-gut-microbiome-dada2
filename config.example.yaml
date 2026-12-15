@@ -1,0 +1,14 @@
+# Copy this file to config.yaml and update paths for your system.
+
+reads_dir: "data/raw"
+silva_train_set: "resources/silva_nr99_v138.1_train_set.fa.gz"
+
+dada2:
+  trunc_f: 240
+  trunc_r: 160
+  maxee_f: 2
+  maxee_r: 2
+
+diversity:
+  rarefy_depth: 1500
+  seed: 1
